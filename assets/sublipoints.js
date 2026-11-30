@@ -22,16 +22,21 @@
     return cargando;
   }
 
+  // R233 · fecha de canje y nivel de cortesía (noviembre 2026: Diamante para quien vendió)
+  const fechaCanje = (f) => String(f || '').split('-').reverse().join('/');
+  const cortesiaTxt = (d) => (d && d.cortesia ? `${d.cortesia.nivel} de cortesía · ${d.cortesia.motivo}` : '');
   function barra(d) {
     const p = Number(d.puntos) || 0, sig = d.siguiente;
+    if (d.cortesia && (!sig || NIVEL_N[d.nivel] >= NIVEL_N[sig.nivel])) return { pct: 100, txt: `${cortesiaTxt(d)}. Puede canjear hasta el ${fechaCanje(d.venceCanje)}` };
     if (!sig) return { pct: 100, txt: 'Nivel máximo del mes alcanzado' };
     const base = p < 10 ? 0 : p < 25 ? 10 : 25;
     return { pct: Math.max(4, Math.min(100, Math.round(((p - base) / (sig.min - base)) * 100))), txt: `Le faltan ${sig.faltan} punto${sig.faltan === 1 ? '' : 's'} para ${sig.nivel}` };
   }
+  const NIVEL_N = { 'Sin nivel': 0, Diamante: 1, Leyenda: 2, Inmortal: 3 };
   function tarjetaInicio(d) {
     const b = barra(d);
     return `<section class="sx-card sp-card" data-sp="inicio" aria-label="SubliPoints del mes">
-      <div class="sp-top"><span class="sp-ic" aria-hidden="true">★</span><div class="sp-tx"><small>SubliPoints · ${esc(mesTxt(d.mes))}</small><b><span class="sp-num">${Number(d.puntos) || 0}</span> puntos · ${esc(d.nivel)}</b></div><button type="button" class="sx-link sp-ver" onclick="go('recompensas')">Ver niveles</button></div>
+      <div class="sp-top"><span class="sp-ic" aria-hidden="true">★</span><div class="sp-tx"><small>SubliPoints · ${esc(mesTxt(d.mes))}</small><b><span class="sp-num">${Number(d.puntos) || 0}</span> puntos · ${esc(d.nivel)}${d.cortesia ? ' 🎁' : ''}</b></div><button type="button" class="sx-link sp-ver" onclick="go('recompensas')">${d.cortesia ? 'Canjear premio' : 'Ver niveles'}</button></div>
       <div class="sp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.pct}" aria-label="${esc(b.txt)}"><i style="width:${b.pct}%"></i></div>
       <p class="sp-help">${esc(b.txt)} · ${Number(d.ventasNuevas) || 0} venta${d.ventasNuevas === 1 ? '' : 's'} nueva${d.ventasNuevas === 1 ? '' : 's'} (+2) · ${Number(d.renovaciones) || 0} renovaci${d.renovaciones === 1 ? 'ón' : 'ones'} (+1)</p>
     </section>`;
@@ -117,31 +122,41 @@
     const rechHtml = rech ? `<section class="sx-card sp-card rw-sol rw-rech"><span class="rw-sol-ic" aria-hidden="true">${S(IC.cruz)}</span><div class="rw-sol-tx"><small>Solicitud de ${esc(mesTxt(rech.mes))}</small><b>${esc(rech.recompensa)}</b><p>Rechazada${rech.motivo ? ': ' + esc(rech.motivo) : ''}. Puede elegir otra recompensa de su nivel.</p></div><span class="rw-badge bad">${S(IC.cruz)}Rechazado</span></section>` : '';
     const promo = Number(v.saldoPromocional) > 0 ? `<section class="sx-card sp-card sp-promo rw-gift"><div class="rw-gift-card" aria-hidden="true"><span>SUBLICUENTAS</span><b>GIFT CARD</b>${S(IC.tarjeta)}</div><div class="rw-sol-tx"><small>Gift Card Sublicuentas · saldo promocional</small><b class="rw-gift-monto">L${Number(v.saldoPromocional).toLocaleString('es-HN')}</b><p>No es efectivo ni se puede retirar. Úsela al pagar un pedido con «Saldo de billetera» (todos los productos menos Netflix).</p></div></section>` : '';
     const hist = (v.solicitudes || []).filter((s) => (!sm || s.id !== sm.id) && (!rech || s.id !== rech.id)).slice(0, 12).map((s) => `<li><span>${esc(s.recompensa)}<small>${s.programa === 'sublipoints' ? esc(mesTxt(s.mes)) + ' · ' + esc(s.nivel) : 'Programa anterior · ' + esc(s.nivel)}${s.estado === 'rechazada' && s.motivo ? ' · ' + esc(s.motivo) : ''}</small></span><span class="sx-pill ${ESTADO_CHIP[s.estado] || (s.estado === 'entregada' ? 'ok' : '')}">${esc(s.estadoTexto)}</span></li>`).join('');
+    // R233 · premio de un mes anterior que todavía se puede canjear (2 meses de plazo)
+    const pend = (v.pendientes || []).map((pm) => {
+      const its = (pm.items || []).filter((x) => x.estado === 'disponible' || x.estado === 'agotado').map((x) => `<li class="sp-premio sp-${x.estado} rw-premio">
+          ${prodIc(x)}<div class="rw-premio-tx"><b>${esc(x.nombre)}</b><small>${esc(x.detalle)}</small></div>
+          <div class="rw-premio-est">${badgeItem(x, null)}<em>${esc(x.motivo)}</em></div>
+          ${x.estado === 'disponible' ? `<button type="button" class="sx-btn pri sp-elegir rw-elegir" data-sp-elegir="${esc(x.id)}" data-sp-nombre="${esc(x.nombre)}" data-sp-mes="${esc(pm.mes)}" data-sp-nivel="${esc(pm.nivel)}">${S(IC.regalo)}Elegir</button>` : ''}</li>`).join('');
+      return `<section class="sx-card sp-nivel rw-nivel rw-pend t-${NIV_TONO[pm.nivel] || 'blue'} on" aria-label="Premio pendiente de ${esc(mesTxt(pm.mes))}">${studs(14, 'fila')}
+        <header class="rw-nivel-h">${INSIGNIA[pm.nivel] || ''}<span class="rw-nivel-tx"><b>Le queda su premio de ${esc(mesTxt(pm.mes))}</b><small>${esc(pm.nivel)}${pm.cortesia ? ' de cortesía' : ''} · canjéelo antes del ${esc(fechaCanje(pm.venceCanje))}</small></span><span class="rw-badge ok rw-su">${S(IC.reloj)}Pendiente</span><i class="rw-nivel-esq" aria-hidden="true"><i></i><i></i></i></header>
+        <ul class="sp-premios rw-premios">${its}</ul></section>`;
+    }).join('');
     const excl = d.excluido ? '<section class="sx-card sp-card rw-aviso"><b>Las cuentas de Sublicuentas y Relojes no participan en SubliPoints.</b><p class="sp-help">Aquí se ve el programa tal como lo ven los socios.</p></section>' : '';
     const vn = Number(d.ventasNuevas) || 0, rn = Number(d.renovaciones) || 0;
     return `<div class="sx-page sp-page rw-page" data-sp-page="ok" data-v="${cargadoRecAt}">
       <div class="sx-page-head rw-head">${TROFEO}<div class="rw-head-tx"><h1>Recompensas</h1><small>SubliPoints · ${esc(mesTxt(d.mes))}</small></div>${DECO_PIEZAS}</div>
       ${excl}
       <section class="sx-card sp-card rw-prog" data-sp="recompensas">${studs(14, 'fila')}<i class="rw-prog-esq" aria-hidden="true"></i>
-        <div class="rw-prog-top">${ESTRELLA}<div class="rw-prog-tx"><small>Puntos de ${esc(mesTxt(d.mes))}</small><b><span class="sp-num">${Number(d.puntos) || 0}</span> puntos · ${esc(nivelActual)}</b></div></div>
+        <div class="rw-prog-top">${ESTRELLA}<div class="rw-prog-tx"><small>Puntos de ${esc(mesTxt(d.mes))}</small><b><span class="sp-num">${Number(d.puntos) || 0}</span> puntos · ${esc(nivelActual)}</b>${d.cortesia ? `<span class="rw-badge ok rw-cortesia">🎁 ${esc(d.cortesia.nivel)} de cortesía</span>` : ''}</div></div>
         <div class="sp-bar rw-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.pct}" aria-label="${esc(b.txt)}"><i style="width:${b.pct}%"></i></div>
         <div class="rw-desglose"><span>${vn} venta${vn === 1 ? '' : 's'} nueva${vn === 1 ? '' : 's'} <b>+${vn * 2}</b></span><span>${rn} renovaci${rn === 1 ? 'ón' : 'ones'} <b>+${rn}</b></span></div>
-        <p class="sp-help rw-help">${esc(b.txt)}. Venta nueva con pago confirmado <b>+2</b> por servicio · renovación con pago confirmado <b>+1</b>. Una recompensa por mes, del nivel más alto que tenga cuando la elija. Los puntos empiezan de cero cada mes.</p></section>
-      ${solMes}${rechHtml}${promo}
+        <p class="sp-help rw-help">${esc(b.txt)}. Venta nueva con pago confirmado <b>+2</b> por servicio · renovación con pago confirmado <b>+1</b>. Una recompensa por mes, del nivel más alto que tenga cuando la elija. Tiene <b>2 meses</b> para canjearla: ese mes y todo el siguiente. Los puntos empiezan de cero cada mes.</p></section>
+      ${pend}${solMes}${rechHtml}${promo}
       <div class="rw-niveles">${porNivel}</div>
       ${hist ? `<section class="sx-card sp-card rw-hist"><b>Historial de recompensas</b><ul class="sp-histrec">${hist}</ul></section>` : ''}
     </div>`;
   }
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest && e.target.closest('[data-sp-elegir]'); if (!btn) return;
-    const nombre = btn.dataset.spNombre, nivel = (vistaRec && vistaRec.resumen && vistaRec.resumen.nivel) || '';
-    if (!confirm(`¿Elegir «${nombre}» como su recompensa ${nivel} de este mes?\n\nSolo puede elegir UNA por mes. Si sube de nivel después, ya no podrá cambiarla.`)) return;
+    const nombre = btn.dataset.spNombre, mesSel = btn.dataset.spMes || '', nivel = btn.dataset.spNivel || (vistaRec && vistaRec.resumen && vistaRec.resumen.nivel) || '';
+    if (!confirm(`¿Elegir «${nombre}» como su recompensa ${nivel} de ${mesSel ? mesTxt(mesSel) : 'este mes'}?\n\nSolo puede elegir UNA por mes. Si sube de nivel después, ya no podrá cambiarla.`)) return;
     btn.disabled = true; btn.textContent = 'Enviando…';
     try {
-      await API.call('/rev/recompensas-sp/solicitar', { method: 'POST', body: JSON.stringify({ recompensaId: btn.dataset.spElegir }) });
+      await API.call('/rev/recompensas-sp/solicitar', { method: 'POST', body: JSON.stringify({ recompensaId: btn.dataset.spElegir, ...(mesSel ? { mes: mesSel } : {}) }) });
       if (typeof sxToast === 'function') sxToast('Recompensa solicitada. El equipo la revisa y se la entrega manualmente.');
     } catch (err) {
-      const m = { ya_eligio_este_mes: 'Ya eligió su recompensa de este mes.', nivel_no_corresponde: err.detail || 'Ese premio no corresponde a su nivel de este mes.', agotado: 'Ese premio se agotó. Elija otro de su nivel.', sin_nivel: 'Necesita al menos 10 puntos este mes.', no_participa: 'Esta cuenta no participa.' }[err.error] || 'No se pudo enviar. Intente de nuevo.';
+      const m = { ya_eligio_este_mes: 'Ya eligió su recompensa de este mes.', nivel_no_corresponde: err.detail || 'Ese premio no corresponde a su nivel de este mes.', agotado: 'Ese premio se agotó. Elija otro de su nivel.', sin_nivel: 'Necesita al menos 10 puntos este mes.', no_participa: 'Esta cuenta no participa.', fuera_de_plazo: 'El plazo para canjear ese mes ya pasó.' }[err.error] || 'No se pudo enviar. Intente de nuevo.';
       if (typeof sxToast === 'function') sxToast(m);
     }
     await cargarRec(true); const c = document.getElementById('content'); if (c && current === 'recompensas') { c.innerHTML = paginaRecompensas(vistaRec); ajustarStuds(c); }
