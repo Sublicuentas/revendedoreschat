@@ -141,7 +141,7 @@
     if (typeof current === 'undefined' || current !== 'inicio' || !puede()) return;
     const c = document.getElementById('content'); const ancla = c && (c.querySelector('[data-sp=inicio]') || c.querySelector('.sxg-kpis'));
     if (!ancla || c.querySelector('[data-bl=inicio]')) return;
-    const v = await cargar(); if (!v || current !== 'inicio' || c.querySelector('[data-bl=inicio]')) return;
+    const v = vista && Date.now() - at < 60000 ? vista : await cargar(); if (!v || current !== 'inicio' || c.querySelector('[data-bl=inicio]')) return; // R234 · con datos: en el mismo cuadro
     const s = v.saldos || {};
     const html = `<section class="sx-card bl-inicio" data-bl="inicio"><div class="sp-top"><span class="sp-ic bl-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">${ICONO}</svg></span><div class="sp-tx"><small>Mi billetera</small><b>Sublicuentas ${L((s.sublicuentas || {}).disponible)} · Relojes ${L((s.relojes || {}).disponible)}</b></div><button type="button" class="sx-link sp-ver" data-bl="ir">Ver</button></div>${v.pendientes ? `<p class="sp-help">${v.pendientes} recarga${v.pendientes > 1 ? 's' : ''} pendiente${v.pendientes > 1 ? 's' : ''} de verificar.</p>` : ''}</section>`;
     (c.querySelector('[data-sp=inicio]') || ancla).insertAdjacentHTML('afterend', html);

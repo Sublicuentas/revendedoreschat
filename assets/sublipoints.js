@@ -167,8 +167,13 @@
     const content = document.getElementById('content'); if (!content) return;
     if (current === 'inicio') {
       const kpis = content.querySelector('.sxg-kpis'); if (!kpis || content.querySelector('[data-sp=inicio]')) return;
-      const d = await cargar(); if (!d || current !== 'inicio' || content.querySelector('[data-sp=inicio]')) return;
-      kpis.insertAdjacentHTML('afterend', tarjetaInicio(d));
+      // R234 · Sin «doble pantalla»: si ya hay datos se pinta de una vez (en el mismo cuadro); si no, se reserva el espacio
+      // con un bloque gris del mismo alto y se reemplaza al llegar (nada salta de lugar).
+      if (datos) { kpis.insertAdjacentHTML('afterend', tarjetaInicio(datos)); if (Date.now() - cargadoAt > 60000) cargar(true).then((d) => { const el = content.querySelector('[data-sp=inicio]'); if (d && el && current === 'inicio') el.outerHTML = tarjetaInicio(d); }); return; }
+      kpis.insertAdjacentHTML('afterend', '<section class="sx-card sp-card sp-esq" data-sp="inicio" aria-busy="true"><i></i><i></i><i></i></section>');
+      const d = await cargar(); const ph = content.querySelector('[data-sp=inicio].sp-esq'); if (!ph) return;
+      if (!d || current !== 'inicio') { ph.remove(); return; }
+      ph.outerHTML = tarjetaInicio(d);
     } else if (current === 'recompensas') {
       if (content.querySelector('[data-sp-page]')) return;
       // R204 · La página de Recompensas ahora es la de SubliPoints (reemplaza la vista anterior por ventas totales).

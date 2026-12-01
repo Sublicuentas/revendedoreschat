@@ -101,7 +101,7 @@ function sxgVentas(per) {
     const v = Number(m.operadoMes ?? m.costoMes);
     if (Number.isFinite(v)) return { estado: 'ok', monto: v, ops: Number(m.operacionesMes) || 0 };
   }
-  if (per === sxgPeriodoHoy() && !m) return { estado: 'cargando' };
+  if (per === sxgPeriodoHoy() && !m) return window.__sxMetricasFallo ? { estado: 'error' } : { estado: 'cargando' }; // R234 · si falló, «—» y no gris eterno
   return sxgVentasPer[per] || null;
 }
 async function sxgCargarVentas(per) {

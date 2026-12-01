@@ -793,8 +793,8 @@ async function loadMetricas(){
     try{
       const data=await API.call('/rev/metricas?range=month&_='+Date.now(),{cache:'no-store',timeoutMs:12000});
       if(epoch!==socioEpoch)return metricasNegocio;
-      if(data&&typeof data==='object'){metricasNegocio=data;writeSocioCache('metricas',data);if(current==='inicio')vInicio()}
-    }catch(e){if(e?.status===404)optionalUnavailable.add('metricas')}
+      if(data&&typeof data==='object'){metricasNegocio=data;window.__sxMetricasFallo=false;writeSocioCache('metricas',data);if(current==='inicio')vInicio()}
+    }catch(e){if(e?.status===404)optionalUnavailable.add('metricas');if(!metricasNegocio){window.__sxMetricasFallo=true;if(current==='inicio'&&epoch===socioEpoch)vInicio()}} /* R234 · «Mis ventas» no se queda en gris */
     return metricasNegocio;
   });
 }
