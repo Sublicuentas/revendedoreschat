@@ -102,6 +102,8 @@ function sxgVentas(per) {
     if (Number.isFinite(v)) return { estado: 'ok', monto: v, ops: Number(m.operacionesMes) || 0 };
   }
   if (per === sxgPeriodoHoy() && !m) return window.__sxMetricasFallo ? { estado: 'error' } : { estado: 'cargando' }; // R234 · si falló, «—» y no gris eterno
+  // R234b · Si lo cargado es de otro mes (p. ej. el servidor ya cambió de mes), se pide el mes que se está viendo.
+  if (!sxgVentasPer[per] && per === sxgPeriodoHoy()) { sxgCargarVentas(per); return { estado: 'cargando' }; }
   return sxgVentasPer[per] || null;
 }
 async function sxgCargarVentas(per) {
