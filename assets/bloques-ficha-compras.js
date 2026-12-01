@@ -265,8 +265,10 @@
     try { if (typeof current !== 'undefined' && current === 'buzon') buzon(root); } catch (_) {}
     try { if (typeof current !== 'undefined' && current === 'perfil') perfil(root); } catch (_) {}
   }
-  let pend = false;
-  const mo = new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; decorar(); }); });
+  // R234 · Se decora en el MISMO momento en que cambia la pantalla (antes de que se pinte), no un cuadro después:
+  // así ya no se ve un instante la versión vieja y luego la de bloques («doble lectura»).
+  let enCurso = false;
+  const mo = new MutationObserver(() => { if (enCurso) return; enCurso = true; try { decorar(); } finally { mo.takeRecords(); enCurso = false; } });
   const arrancar = () => { mo.observe(document.body, { childList: true, subtree: true }); decorar(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
   window.B3FichaCompras = { decorar };
