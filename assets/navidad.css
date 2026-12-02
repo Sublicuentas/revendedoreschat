@@ -1,0 +1,41 @@
+/* R235 · Detalles navideños del Panel de Socios (del 1 de diciembre al 6 de enero).
+   Blanco y limpio, sin difuminados. Todo es decorativo: no tapa botones ni recibe toques. */
+
+/* Luces colgando debajo de la barra de arriba */
+html.navidad #app .topbar{position:relative;overflow:visible!important}
+html.navidad .nv-luces{position:absolute;left:0;right:0;top:calc(100% - 6px);height:26px;z-index:6;pointer-events:none}
+html.navidad .nv-luces svg{display:block;width:100%;height:100%;overflow:visible}
+html.navidad .nv-foco{animation:nvFoco 1.6s steps(1,end) infinite}
+html.navidad .nv-foco.f2{animation-delay:.4s}html.navidad .nv-foco.f3{animation-delay:.8s}html.navidad .nv-foco.f4{animation-delay:1.2s}
+@keyframes nvFoco{0%{opacity:1}50%{opacity:.4}}
+
+/* Gorro navideño al robot del Mensaje del día */
+html.navidad .nv-gorro{position:absolute;z-index:9;pointer-events:none;transform:rotate(-12deg);transform-origin:20% 90%;animation:nvGorro .7s cubic-bezier(.2,1.6,.4,1) both .2s}
+html.navidad .nv-gorro svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes nvGorro{from{opacity:0;transform:translateY(-14px) rotate(-30deg)}to{opacity:1;transform:rotate(-12deg)}}
+
+/* Copitos en la esquina del Mensaje del día */
+html.navidad .nv-copos{position:absolute;right:10px;top:14px;width:58px;height:40px;pointer-events:none;opacity:.55}
+html.navidad .nv-copos svg{width:100%;height:100%}
+@media (min-width:900px){html.navidad .nv-copos{right:auto;left:calc(100% - 210px);top:18px}}
+
+/* Saludo de temporada debajo del «Hola» */
+html.navidad .nv-fiestas{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 10px;border-radius:999px;background:#fff;border:1px solid #f3c9cb;color:#b4141a;font-weight:700;font-size:12.5px;line-height:1.2}
+html.navidad .nv-fiestas i{display:inline-block;width:14px;height:14px}
+html.navidad .nv-fiestas i svg{display:block;width:100%;height:100%}
+
+/* Nieve acumulada sobre los bloques de Lego */
+html.navidad .nv-nieve{position:absolute;left:-2px;right:-2px;top:-1px;height:8px;z-index:2;pointer-events:none}
+html.navidad .nv-nieve svg{display:block;width:100%;height:100%}
+
+/* Nieve sobre la barra de abajo (celular) */
+html.navidad .nv-nieve-barra{position:absolute;left:10px;right:10px;top:-5px;height:9px;z-index:3;pointer-events:none}
+html.navidad .nv-nieve-barra svg{display:block;width:100%;height:100%}
+
+/* Nevada suave (lienzo encima, sin recibir toques) */
+html.navidad .nv-nevada{position:fixed;inset:0;z-index:40;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  html.navidad .nv-foco,html.navidad .nv-gorro{animation:none}
+  html.navidad .nv-nevada{display:none}
+}
