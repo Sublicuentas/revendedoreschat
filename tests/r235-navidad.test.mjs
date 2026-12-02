@@ -1,0 +1,19 @@
+// R235 · Detalles navideños del Panel de Socios: solo en temporada, decorativos y cargados con caché nueva.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const R = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+test('navidad: temporada 1 dic – 6 ene, sin tocar botones, sin difuminados', () => {
+  const js = R('assets/navidad.js'), css = R('assets/navidad.css');
+  assert.match(js, /if \(!forzar && !\(m === 12 \|\| \(m === 1 && d <= 6\)\)\) return;/);
+  assert.match(css, /\.nv-nevada\{position:fixed;inset:0;z-index:40;pointer-events:none\}/);
+  assert.doesNotMatch(css, /gradient\(/);
+  assert.doesNotMatch(js, /Naara|Libni/);
+});
+test('navidad: index y service worker la cargan', () => {
+  const html = R('index.html'), sw = R('service-worker.js');
+  assert.match(html, /assets\/navidad\.css\?v=20261201-r235/);
+  assert.match(html, /<script src="assets\/navidad\.js\?v=20261201-r235" defer><\/script>/);
+  assert.match(sw, /const CACHE='sublicuentas-socios-r235-navidad';/);
+  assert.match(sw, /'\.\/assets\/navidad\.css','\.\/assets\/navidad\.js'/);
+});
