@@ -17,3 +17,10 @@ test('navidad: index y service worker la cargan', () => {
   assert.match(sw, /const CACHE='sublicuentas-socios-r235-navidad';/);
   assert.match(sw, /'\.\/assets\/navidad\.css','\.\/assets\/navidad\.js'/);
 });
+test('navidad en la entrada: gorro al robot, saludo navideño y un reno que cruza una sola vez', () => {
+  const js = R('assets/navidad.js'), css = R('assets/navidad.css');
+  assert.match(js, /if \(!renoListo && !quieto\) \{\n      renoListo = true;/);
+  assert.match(js, /'¡Feliz Navidad! 🎄'/);
+  assert.match(css, /\.nv-reno i\{display:block;animation:nvRenoY \.6s cubic-bezier\(\.3,0,\.7,1\) 6\}/);
+  assert.match(css, /\.nv-reno\{position:fixed;[^}]*pointer-events:none;animation:nvRenoX 3\.6s linear both\}/);
+});
