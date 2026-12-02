@@ -45,6 +45,7 @@
     g.style.width = (r.width * .52).toFixed(1) + 'px';
   }
   function adornar() {
+    adornarLogin();
     var top = D.querySelector('#app .topbar');
     if (top && !top.querySelector(':scope > .nv-luces')) { var l = D.createElement('div'); l.className = 'nv-luces'; l.setAttribute('aria-hidden', 'true'); l.innerHTML = luces(); top.appendChild(l); }
     var md = D.querySelector('.sxg-msgdia');
@@ -61,6 +62,45 @@
     for (var i = 0; i < kp.length; i++) if (!kp[i].querySelector(':scope > .nv-nieve')) { var n = D.createElement('span'); n.className = 'nv-nieve'; n.setAttribute('aria-hidden', 'true'); n.innerHTML = nieve(11, false); kp[i].appendChild(n); }
     var bar = D.querySelector('.sx-bottom-bar');
     if (bar && !bar.querySelector(':scope > .nv-nieve-barra')) { var b = D.createElement('span'); b.className = 'nv-nieve-barra'; b.setAttribute('aria-hidden', 'true'); b.innerHTML = nieve(9, true); bar.appendChild(b); }
+  }
+  // Reno: cuerpo café, astas, nariz roja; mira a la derecha.
+  var RENO = '<svg viewBox="0 0 120 100" aria-hidden="true">' +
+    '<path d="M70 18 L62 4 M66 12 L58 10 M70 18 L76 3 M73 10 L82 6" stroke="#7a4b23" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+    '<path d="M86 18 L84 4 M85 11 L78 8 M86 18 L94 5 M90 11 L98 10" stroke="#7a4b23" stroke-width="3.5" stroke-linecap="round" fill="none"/>' +
+    '<ellipse cx="54" cy="58" rx="30" ry="18" fill="#a0652f"/><ellipse cx="50" cy="62" rx="16" ry="9" fill="#d9b48a"/>' +
+    '<path d="M70 50 Q76 36 80 30" stroke="#a0652f" stroke-width="14" stroke-linecap="round" fill="none"/>' +
+    '<ellipse cx="86" cy="26" rx="15" ry="12" fill="#a0652f"/><ellipse cx="99" cy="30" rx="8" ry="6" fill="#d9b48a"/>' +
+    '<circle cx="106" cy="29" r="5.5" fill="' + ROJO + '"/><circle cx="104.5" cy="27.5" r="1.6" fill="#fff" opacity=".7"/>' +
+    '<circle cx="88" cy="22" r="2.6" fill="#13243a"/><circle cx="88.8" cy="21.2" r=".9" fill="#fff"/>' +
+    '<path d="M74 16 Q70 10 74 12" fill="#a0652f"/><path d="M75 22 Q66 18 72 26" fill="#7a4b23"/>' +
+    '<path d="M70 44 Q86 48 76 54" stroke="' + ROJO + '" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="76" cy="56" r="3.4" fill="' + ORO + '"/>' +
+    '<path d="M34 72 L26 92 M44 74 L42 94 M66 72 L72 92 M74 70 L86 88" stroke="#7a4b23" stroke-width="6" stroke-linecap="round"/>' +
+    '<path d="M24 52 Q16 46 20 56" stroke="#a0652f" stroke-width="6" stroke-linecap="round" fill="none"/></svg>';
+  var COPO_G = '<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#9fbde0" stroke-width="2" stroke-linecap="round" fill="none">' +
+    [0, 60, 120].map(function (a) { return '<g transform="rotate(' + a + ' 20 20)"><line x1="20" y1="2" x2="20" y2="38"/><path d="M15 7 L20 11 L25 7 M15 33 L20 29 L25 33"/></g>'; }).join('') + '</g></svg>';
+  var renoListo = false;
+  function adornarLogin() {
+    var lg = D.getElementById('login');
+    if (!lg || lg.classList.contains('hide') || !lg.offsetParent && getComputedStyle(lg).position !== 'fixed') return;
+    var peek = lg.querySelector('.login-peek');
+    if (peek && !peek.querySelector('.nv-gorro-login')) { var g = D.createElement('span'); g.className = 'nv-gorro-login'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = GORRO; peek.appendChild(g); }
+    var bub = D.getElementById('loginBubble');
+    if (bub && !bub.dataset.nv) { bub.dataset.nv = '1'; var F = ['¡Feliz Navidad! 🎄', '¡Felices fiestas! 🎁', '¡Jo, jo, jo! 🎅', '¡Feliz Navidad! ⛄']; bub.textContent = F[Math.floor(Date.now() / 864e5) % F.length]; }
+    var card = lg.querySelector('.login-card');
+    if (card && !card.querySelector(':scope > .nv-nieve-card')) { var n = D.createElement('span'); n.className = 'nv-nieve-card'; n.setAttribute('aria-hidden', 'true'); n.innerHTML = nieve(12, false); card.appendChild(n); }
+    var stage = lg.querySelector('.login-stage');
+    if (stage && !lg.querySelector('.nv-copo-grande')) {
+      [['left:-6%;top:10%;width:46px', 0], ['right:-4%;top:34%;width:34px', -4], ['left:4%;bottom:6%;width:28px', -8]].forEach(function (c) {
+        var e = D.createElement('span'); e.className = 'nv-copo-grande'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = c[0] + ';animation-delay:' + c[1] + 's'; e.innerHTML = COPO_G; stage.appendChild(e);
+      });
+    }
+    if (!renoListo && !quieto) {
+      renoListo = true;
+      setTimeout(function () {
+        var r = D.createElement('div'); r.className = 'nv-reno'; r.setAttribute('aria-hidden', 'true'); r.innerHTML = '<i>' + RENO + '</i>';
+        D.body.appendChild(r); setTimeout(function () { r.remove(); }, 3800);
+      }, 900);
+    }
   }
   var pend = false;
   function pedir() { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; adornar(); }); }

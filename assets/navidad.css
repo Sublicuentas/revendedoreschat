@@ -39,3 +39,20 @@ html.navidad .nv-nevada{position:fixed;inset:0;z-index:40;pointer-events:none}
   html.navidad .nv-foco,html.navidad .nv-gorro{animation:none}
   html.navidad .nv-nevada{display:none}
 }
+
+/* ---------- Entrada (login) ---------- */
+html.navidad #login .login-peek .nv-gorro-login{position:absolute;left:30%;top:-15%;width:52%;z-index:3;pointer-events:none;transform:rotate(-12deg);transform-origin:20% 90%;animation:nvGorro .8s cubic-bezier(.2,1.6,.4,1) both .35s}
+html.navidad #login .login-peek .nv-gorro-login svg{display:block;width:100%;height:auto;overflow:visible}
+html.navidad #login .nv-nieve-card{position:absolute;left:-2px;right:-2px;top:-1px;height:12px;z-index:3;pointer-events:none}
+html.navidad #login .nv-nieve-card svg{display:block;width:100%;height:100%}
+html.navidad #login .nv-copo-grande{position:absolute;z-index:0;pointer-events:none;opacity:.5;animation:nvGira 14s linear infinite}
+html.navidad #login .nv-copo-grande svg{display:block;width:100%;height:100%}
+@keyframes nvGira{to{transform:rotate(360deg)}}
+/* Reno que cruza saltando una sola vez */
+html.navidad .nv-reno{position:fixed;left:0;bottom:12%;z-index:95;width:92px;pointer-events:none;animation:nvRenoX 3.6s linear both}
+html.navidad .nv-reno i{display:block;animation:nvRenoY .6s cubic-bezier(.3,0,.7,1) 6}
+html.navidad .nv-reno svg{display:block;width:100%;height:auto;animation:nvRenoPata .3s ease-in-out infinite alternate}
+@keyframes nvRenoX{0%{transform:translateX(-110px)}100%{transform:translateX(calc(100vw + 20px))}}
+@keyframes nvRenoY{0%,100%{transform:translateY(0)}50%{transform:translateY(-70px)}}
+@keyframes nvRenoPata{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){html.navidad .nv-reno{display:none}html.navidad #login .nv-copo-grande,html.navidad #login .login-peek .nv-gorro-login{animation:none}}
