@@ -229,8 +229,33 @@ let compCtx=null, compImg='';
 function dateInputValue(d){if(!d)return'';const x=new Date(d);x.setHours(12,0,0,0);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function addMeses(d,m){const x=new Date(d||Date.now());x.setHours(12,0,0,0);const day=x.getDate();x.setMonth(x.getMonth()+m);if(x.getDate()!==day)x.setDate(0);return x}
 function baseCompFecha(){return (compCtx&&compCtx.fecha&&dias(compCtx.fecha)>0)?compCtx.fecha:new Date()}
-function setCompMeses(m){const inp=document.getElementById('compNuevaFecha');if(!inp)return;inp.value=dateInputValue(addMeses(baseCompFecha(),m));const info=document.getElementById('compFechaInfo');if(info)info.textContent='Se renovará hasta '+fmtFecha(parseFecha(inp.value))+'. También puede cambiar la fecha manualmente.'}
-function clearCompFecha(){const inp=document.getElementById('compNuevaFecha');if(inp)inp.value='';const info=document.getElementById('compFechaInfo');if(info)info.textContent='Solo se guardará el comprobante; no se modificará la fecha del cliente.'}
+/* R266 · Pagar 1, 2 o varios meses: el total es precio × meses de cada servicio elegido.
+   Con «N meses» cada servicio avanza desde SU propia fecha (el servidor hace lo mismo y confirma el total). */
+let compMeses=1;
+const txtMeses=n=>n+' '+(Number(n)===1?'mes':'meses');
+function baseSvcFecha(f){return (f&&dias(f)>0)?f:new Date()}
+function precioCompSvc(s){const v=num(s&&(s.precioSocio??s.precio??s.precioVenta??s.monto));return v>0?v:(s?precioServicio(s):0)}
+function mesesEntre(base,fin){return Math.min(24,Math.max(1,Math.round((fin.getTime()-new Date(base).getTime())/(30.4375*864e5))))}
+function setCompMeses(m){
+  compMeses=m;
+  const inp=document.getElementById('compNuevaFecha');
+  if(inp)inp.value=dateInputValue(addMeses(baseCompFecha(),m));
+  recalcCompTotal();
+}
+function compFechaManual(){compMeses=0;recalcCompTotal()}
+function clearCompFecha(){setCompMeses(1)}
+function recalcCompTotal(){
+  if(!compCtx)return;
+  document.querySelectorAll('#compMesesSeg button').forEach(b=>{const on=Number(b.dataset.m)===compMeses;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.setAttribute('role','radio')});
+  const sel=selectedCompServices(), inp=document.getElementById('compNuevaFecha'), fm=inp&&inp.value?parseFecha(inp.value):null;
+  const lineas=sel.map(s=>{const base=baseSvcFecha(s.fecha);const m=compMeses||(fm?mesesEntre(base,fm):1);const hasta=compMeses?addMeses(base,compMeses):fm;return {s,m,hasta,precio:precioCompSvc(s.raw)}});
+  const total=lineas.reduce((a,l)=>a+l.precio*l.m,0), faltaPrecio=lineas.some(l=>!(l.precio>0));
+  const box=document.getElementById('compTotalLineas');
+  if(box)box.innerHTML=lineas.length?lineas.map(l=>`<div class="comp-total-linea"><span><b>${escHtml(l.s.servicio)}</b><small>${l.hasta?'Hasta '+fmtFecha(l.hasta):'Sin fecha'}</small></span><em>${l.precio>0?money(l.precio)+' × '+txtMeses(l.m)+' = <b>'+money(l.precio*l.m)+'</b>':'Precio lo confirma el sistema'}</em></div>`).join(''):'<div class="comp-total-linea"><span>Seleccione al menos un servicio.</span></div>';
+  const tm=document.getElementById('compTotalMonto');if(tm)tm.textContent=lineas.length?(faltaPrecio?'Lo confirma el sistema':money(total)):'—';
+  const info=document.getElementById('compFechaInfo');
+  if(info)info.textContent=compMeses?(sel.length>1?`Cada servicio avanza ${txtMeses(compMeses)} desde su propia fecha.`:`Se renueva ${txtMeses(compMeses)}.`):(fm?`Fecha exacta: se cobran los meses que cubre (aprox. ${txtMeses(lineas[0]?lineas[0].m:1)}).`:'Elija los meses o la fecha exacta.');
+}
 function openComprobante(id,servicio,servicioIndex){
   const c=clientes.find(x=>x.id===id); if(!c)return;
   const svcs=Array.isArray(c.servicios)?c.servicios:[];
@@ -242,17 +267,16 @@ function openComprobante(id,servicio,servicioIndex){
   const idxOriginal=originalIndex(svc)>=0?originalIndex(svc):ix;
   const nm=pick(svc,CONFIG.campos.servicio)||servicio||'Servicio';
   const f=parseFecha(pick(svc,CONFIG.campos.vencimiento));
-  compCtx={id, cliente:nombreCli(c), servicio:nm, servicioIndex:idxOriginal, compraId:String(svc.compraId||''), fecha:f, servicios:svcs.map((s,i)=>({servicioIndex:originalIndex(s)>=0?originalIndex(s):i,compraId:String(s.compraId||''),servicio:pick(s,CONFIG.campos.servicio)||`Servicio ${i+1}`,fecha:parseFecha(pick(s,CONFIG.campos.vencimiento))}))};
+  compCtx={id, cliente:nombreCli(c), servicio:nm, servicioIndex:idxOriginal, compraId:String(svc.compraId||''), fecha:f, servicios:svcs.map((s,i)=>({servicioIndex:originalIndex(s)>=0?originalIndex(s):i,compraId:String(s.compraId||''),servicio:pick(s,CONFIG.campos.servicio)||`Servicio ${i+1}`,fecha:parseFecha(pick(s,CONFIG.campos.vencimiento)),raw:s}))};
   compImg='';
   document.getElementById('compSub').textContent=compCtx.cliente+' · '+compCtx.servicio;
   const sel=document.getElementById('compServices');
-  sel.innerHTML=`<div class="multi-renew-head"><b>¿Qué servicios renovó?</b><button type="button" onclick="toggleAllCompServices(this)">Seleccionar todos</button></div>${compCtx.servicios.map(s=>`<label class="multi-service ${s.servicioIndex===idxOriginal?'on':''}"><input type="checkbox" value="${Number(s.servicioIndex)}" ${s.servicioIndex===idxOriginal?'checked':''} onchange="this.parentElement.classList.toggle('on',this.checked)"><span><b>${escHtml(s.servicio)}</b><small>${s.fecha?'Vence '+fmtFecha(s.fecha):'Sin fecha'}</small></span></label>`).join('')}`;
+  sel.innerHTML=`<div class="multi-renew-head"><b>¿Qué servicios renovó?</b><button type="button" onclick="toggleAllCompServices(this)">Seleccionar todos</button></div>${compCtx.servicios.map(s=>`<label class="multi-service ${s.servicioIndex===idxOriginal?'on':''}"><input type="checkbox" value="${Number(s.servicioIndex)}" ${s.servicioIndex===idxOriginal?'checked':''} onchange="this.parentElement.classList.toggle('on',this.checked);recalcCompTotal()"><span><b>${escHtml(s.servicio)}</b><small>${s.fecha?'Vence '+fmtFecha(s.fecha):'Sin fecha'}</small></span></label>`).join('')}`;
   ['compQuien','compCom','compFile','compNuevaFecha'].forEach(k=>{const e=document.getElementById(k);if(e)e.value=''});
   compBancoId='';compOpId=nuevoOpId();renderCompPago(); // R108: un operationId por renovación (doble toque = sin duplicar)
   const prev=document.getElementById('compPrev'), ph=document.getElementById('compPh');
   prev.style.display='none'; prev.src=''; ph.style.display='flex';
-  const info=document.getElementById('compFechaInfo');
-  if(info)info.textContent=f?`Fecha actual: ${fmtFecha(f)}. Elija +1m/+3m o ponga una fecha manual.`:'Sin fecha actual. Ponga la nueva fecha si desea renovar.';
+  setCompMeses(1); // R266 · arranca en 1 mes; el socio cambia a 2, 3, 6 o 12
   document.getElementById('compMsg').textContent='';
   document.getElementById('compOverlay').classList.add('show');
 }
@@ -271,8 +295,9 @@ function openComprobanteGrupo(id,servicioIndices=[]){
   const chosen=selectedCompServices();
   const sub=document.getElementById('compSub');
   if(sub)sub.textContent=`${nombreCli(c)} · ${chosen.length} servicio${chosen.length===1?'':'s'} seleccionado${chosen.length===1?'':'s'}`;
+  recalcCompTotal();
 }
-function toggleAllCompServices(btn){const checks=[...document.querySelectorAll('#compServices input[type=checkbox]')],all=checks.every(x=>x.checked);checks.forEach(x=>{x.checked=!all;x.parentElement.classList.toggle('on',!all)});btn.textContent=all?'Seleccionar todos':'Quitar todos'}
+function toggleAllCompServices(btn){const checks=[...document.querySelectorAll('#compServices input[type=checkbox]')],all=checks.every(x=>x.checked);checks.forEach(x=>{x.checked=!all;x.parentElement.classList.toggle('on',!all)});btn.textContent=all?'Seleccionar todos':'Quitar todos';recalcCompTotal()}
 /* R108 · Pago estructurado (Socios): banco obligatorio de los métodos activos y monto AUTOMÁTICO.
    El total lo calcula el servidor (precio guardado de cada servicio / catálogo mayorista); aquí solo se muestra. */
 let metodosPagoCache=null, compBancoId='', compOpId='';
@@ -329,7 +354,7 @@ async function enviarComprobante(){
   const nuevaFecha=(document.getElementById('compNuevaFecha')?.value||'').trim();
   const servicios=selectedCompServices();
   if(!servicios.length){msg.style.color='#e54848';msg.textContent='Seleccione al menos un servicio.';return}
-  if(!nuevaFecha){ msg.style.color='#e54848'; msg.textContent='Elija +1m/+2m/+3m/+6m o una fecha para renovar.'; return }
+  if(!compMeses&&!nuevaFecha){ msg.style.color='#e54848'; msg.textContent='Elija cuántos meses paga o la fecha exacta.'; return }
   if(!compBancoId){ msg.style.color='#e54848'; msg.textContent='Elija dónde se hizo el pago.'; return }
   const btn=document.getElementById('compBtn'); btn.disabled=true; btn.textContent='Guardando…';
   try{
@@ -340,11 +365,11 @@ async function enviarComprobante(){
       comentario:document.getElementById('compCom').value.trim(),
       quien:document.getElementById('compQuien').value.trim(),
       bancoId:compBancoId, operationId:compOpId||(compOpId=nuevoOpId()), // monto: lo calcula el servidor
-      nuevaFecha,
+      ...(compMeses?{meses:compMeses}:{nuevaFecha}), // R266 · con meses cada servicio avanza desde su fecha y se cobra precio × meses
       imagen:compImg
     })});
     compOpId=nuevoOpId();
-    msg.style.color='#1aa15a'; msg.textContent=res.duplicate?'✅ Esa renovación ya estaba registrada.':res.renovado?(`✅ ${res.renovadosCantidad||servicios.length} servicio(s) renovado(s) hasta ${fmtFecha(parseFecha(res.nuevaFecha))}.`): `✅ Un comprobante guardado para ${servicios.length} servicio(s).`;
+    msg.style.color='#1aa15a'; msg.textContent=res.duplicate?'✅ Esa renovación ya estaba registrada.':res.renovado?(`✅ ${res.renovadosCantidad||servicios.length} servicio(s) renovado(s)${compMeses?' por '+txtMeses(compMeses):''} hasta ${fmtFecha(parseFecha(res.nuevaFecha))}${Number(res.total)>0?' · Total '+money(res.total):''}.`): `✅ Un comprobante guardado para ${servicios.length} servicio(s).`;
     if(res.renovado) await refreshClientesPostRenew();
     setTimeout(closeComprobante,1100);
   }catch(e){

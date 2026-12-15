@@ -98,6 +98,17 @@ function sxStock(st) { return st && st.key === 'unknown' ? { ...st, label: 'Disp
 function sxProducto(pid) { return sxProductos().find((p) => p.pid === pid) || null; }
 function sxCatalogoVivo() { return Number(syncAt?.precios || 0) > 0; }
 const SX_CANTIDADES = [...Array.from({ length: 20 }, (_, i) => i + 1), 25, 30, 40, 50];
+/* R266 · Pagar 1, 2 o varios meses de un servicio mensual (misma regla que lib_compra_socios.js › mesesPermitido). */
+const SX_MESES_CHIPS = [1, 2, 3, 4, 5, 6, 12];
+function sxMesesPermitido(p) {
+  if (!p || p.precio === null || !['perfil', 'correo', 'acceso', 'tv_digital', 'cuenta_completa'].includes(p.modalidad)) return false;
+  const t = sxNorm(`${p.sub || ''} ${p.base || p.nombre || ''}`);
+  if (/\b(anual|ano|anos|activacion|serial|licencia|vitalicio)\b/.test(t)) return false;
+  const per = t.match(/\b(\d+)\s*mes(es)?\b/);
+  return !per || Number(per[1]) === 1;
+}
+function sxMesesDe(r, p) { const n = Math.floor(Number(r && r.meses)); return sxMesesPermitido(p) && n >= 1 && n <= 12 ? n : 1; }
+const sxTxtMeses = (n) => `${n} ${Number(n) === 1 ? 'mes' : 'meses'}`;
 
 /* ---------- estado único de la compra ---------- */
 function sxNuevo() { return { v: 2, paso: 1, renglones: [], principal: { id: '', nombre: '', apellido: '', telefono: '' }, destino: '', destinoConfirmado: false, bancoId: '', comentario: '', monto: '', requestId: '', requestFirma: '', incierto: false, avisoPrecio: '', recuperado: false, savedAt: 0 }; }
@@ -170,7 +181,7 @@ function sxGuardadosHtml() {
 function sxBorrarBorrador() { try { localStorage.removeItem(sxBorradorKey()); } catch (_) {} }
 function sxTieneBorrador() { try { const r = JSON.parse(localStorage.getItem(sxBorradorKey()) || 'null'); return !!(r && r.v === 2 && r.renglones?.length && Date.now() - Number(r.savedAt || 0) < 7 * 86400000); } catch (_) { return false; } }
 
-function sxRenglonNuevo(pid) { return { rid: sxId(), pid, cantidad: 1, otroPerfil: false, perfilNombre: '', perfilApellido: '', dispositivo: '', correo: '', marcaTv: '', marcaOtra: '', modeloTv: '', detalle: '', notas: '', notasAbiertas: false }; }
+function sxRenglonNuevo(pid) { return { rid: sxId(), pid, cantidad: 1, meses: 1, otroPerfil: false, perfilNombre: '', perfilApellido: '', dispositivo: '', correo: '', marcaTv: '', marcaOtra: '', modeloTv: '', detalle: '', notas: '', notasAbiertas: false }; }
 function sxAgregar(pid, { silencioso = false } = {}) {
   const p = sxProducto(pid); if (!p) return;
   if (!p.stock.available) { sxToast(`${p.nombre}: agotado por el momento.`); return; }
@@ -191,11 +202,11 @@ function sxQuitarUno(pid) {
 }
 function sxUnidades(pid) { return SX.renglones.filter((x) => x.pid === pid).reduce((a, r) => a + (sxProducto(pid)?.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1), 0); }
 function sxLineas() {
-  return SX.renglones.map((r) => { const p = sxProducto(r.pid); return p ? { r, p, cantidad: p.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1 } : null; }).filter(Boolean);
+  return SX.renglones.map((r) => { const p = sxProducto(r.pid); if (!p) return null; const cantidad = p.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1, meses = sxMesesDe(r, p); return { r, p, cantidad, meses, factor: cantidad * meses }; }).filter(Boolean);
 }
 function sxTotales() {
   const ls = sxLineas();
-  const subtotal = ls.reduce((a, l) => a + (l.p.precio !== null ? l.p.precio * l.cantidad : 0), 0);
+  const subtotal = ls.reduce((a, l) => a + (l.p.precio !== null ? l.p.precio * l.factor : 0), 0); // R266 · precio × cantidad × meses
   const conPrecio = ls.reduce((a, l) => a + (l.p.precio !== null ? l.cantidad : 0), 0);
   const descuento = Math.min(Math.max(conPrecio - 1, 0), 4) * 10; // regla vigente: L10 por unidad adicional, máximo L40
   return { ls, unidades: ls.reduce((a, l) => a + l.cantidad, 0), subtotal, descuento, total: Math.max(0, subtotal - descuento), hayComision: ls.some((l) => l.p.precio === null) };
@@ -262,9 +273,9 @@ function sxPayload() {
     ...(sxEsBilletera() ? { metodoPago: 'billetera', usarGiftCard: !!SX.usarGift } : {}),
     clientePrincipal: { clienteId: SX.principal.id || '', nombre: String(SX.principal.nombre || '').trim(), apellido: String(SX.principal.apellido || '').trim() },
     servicio: m.unidades > 1 ? `Combo ${m.unidades} unidades` : (m.ls[0]?.p.nombre || 'Compra'),
-    productos: m.ls.map(({ r, p, cantidad }) => ({
+    productos: m.ls.map(({ r, p, cantidad, meses }) => ({
       renglonId: r.rid, id: p.pid, catalogId: p.catalogId, servicio: p.nombre, servicioBase: p.base, catalogCategory: p.categoria, catalogSub: p.sub, catalogDetalle: p.detalle,
-      precioCatalogo: p.precio, cantidad, entregaTipo: p.modalidad === 'cuenta_completa' ? 'cuenta_completa' : p.modalidad, entregaCanal: p.canal,
+      precioCatalogo: p.precio, cantidad, meses, entregaTipo: p.modalidad === 'cuenta_completa' ? 'cuenta_completa' : p.modalidad, entregaCanal: p.canal,
       destinatario: { tipo: 'principal' },
       otroPerfil: p.modalidad === 'perfil' && !!r.otroPerfil, perfilNombre: String(r.perfilNombre || '').trim(), perfilApellido: String(r.perfilApellido || '').trim(),
       dispositivo: p.pideDispositivo ? r.dispositivo : '', correo: p.modalidad === 'correo' ? String(r.correo || '').trim() : '',
@@ -428,8 +439,15 @@ function sxOpciones(r, campo, label, opciones, { help = '' } = {}) {
 }
 const SX_DISPOSITIVOS = [['tv', 'TV'], ['celular', 'Celular'], ['tablet', 'Tableta'], ['computadora', 'Computadora']];
 const SX_MARCAS = [['samsung', 'Samsung'], ['lg', 'LG'], ['tcl', 'TCL'], ['roku', 'Roku TV'], ['android_tv', 'Android / Google TV'], ['fire_tv', 'Fire TV'], ['otro', 'Otra']];
+function sxMesesHtml(r, p) {
+  if (!sxMesesPermitido(p)) return '';
+  const n = sxMesesDe(r, p), u = p.precio * (p.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1);
+  return `<fieldset class="sx-field sx-opts sx-meses" id="sx_${sxAttr(r.rid)}_meses"><legend>¿Cuántos meses paga?</legend>
+    <div class="sx-chips" role="radiogroup" aria-label="Meses que paga">${SX_MESES_CHIPS.map((m) => `<button type="button" role="radio" class="sx-chip ${n === m ? 'on' : ''}" aria-checked="${n === m}" data-act="meses" data-rid="${sxAttr(r.rid)}" data-v="${m}">${sxTxtMeses(m)}</button>`).join('')}</div>
+    <p class="sx-meses-calc">${money(u)} × ${sxTxtMeses(n)} = <b>${money(u * n)}</b>${n > 1 ? ` · la renovación queda a ${sxTxtMeses(n)} desde la entrega` : ''}</p></fieldset>`;
+}
 function sxCamposRenglon(r, p) {
-  const partes = [];
+  const partes = [sxMesesHtml(r, p)];
   if (p.modalidad === 'cuenta_completa') {
     const id = `sx_${r.rid}_cantidad`;
     partes.push(`<label class="sx-field"><span>Cantidad de cuentas completas</span><select id="${id}" data-sx="r" data-rid="${sxAttr(r.rid)}" data-campo="cantidad">${SX_CANTIDADES.map((n) => `<option value="${n}" ${Number(r.cantidad) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="sx-help">Se entrega una cuenta completa con correo por unidad. No pide perfil ni dispositivo.</p>`);
@@ -457,11 +475,11 @@ function sxCamposRenglon(r, p) {
 function sxRenglonHtml(r, idx) {
   const p = sxProducto(r.pid); if (!p) return '';
   const unidad = sxNumeroUnidad(r), completo = sxRenglonCompleto(r);
-  const cant = p.modalidad === 'cuenta_completa' ? `${r.cantidad} cuenta(s)` : p.modalidad === 'perfil' ? '1 perfil' : p.modalidad === 'correo' ? '1 acceso' : '1 cuenta';
+  const mesesR = sxMesesDe(r, p), cant = (p.modalidad === 'cuenta_completa' ? `${r.cantidad} cuenta(s)` : p.modalidad === 'perfil' ? '1 perfil' : p.modalidad === 'correo' ? '1 acceso' : '1 cuenta') + (mesesR > 1 ? ` · ${sxTxtMeses(mesesR)}` : '');
   return `<article class="sx-card sx-renglon ${completo ? 'ok' : ''}" id="sxr_${sxAttr(r.rid)}" aria-labelledby="sxr_${sxAttr(r.rid)}_t">
     <header class="sx-renglon-head"><span class="sx-prod-ic" aria-hidden="true">${p.emoji}</span><div><h3 id="sxr_${sxAttr(r.rid)}_t">${sxEsc(p.nombre)}${unidad ? ` · ${sxEtiquetaUnidad(p, unidad)}` : ''}</h3>
       <small>Asignado a <b>${sxEsc(sxNombreDest(r))}</b> · ${sxEsc(cant)} · ${sxEsc(sxModalidadTxt(p))}</small></div>
-      <span class="sx-renglon-price">${p.precio === null ? 'Por confirmar' : money(p.precio * (p.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1))}</span>
+      <span class="sx-renglon-price">${p.precio === null ? 'Por confirmar' : money(p.precio * (p.modalidad === 'cuenta_completa' ? Number(r.cantidad) || 1 : 1) * mesesR)}</span>
       <span class="sx-state ${completo ? 'ok' : 'pend'}">${completo ? 'Completo' : 'Faltan datos'}</span></header>
     <div class="sx-renglon-body">${sxCamposRenglon(r, p)}
       ${r.notasAbiertas || r.notas ? `<label class="sx-field"><span>Notas de este servicio (opcional)</span><textarea data-sx="r" data-rid="${sxAttr(r.rid)}" data-campo="notas" rows="2" maxlength="300" placeholder="Algo que el equipo deba saber para este servicio">${sxEsc(r.notas)}</textarea></label>` : ''}
@@ -491,10 +509,10 @@ async function sxPintarBancos() {
 }
 function sxPaso3Html() {
   const m = sxTotales(), e = sxErr;
-  const filas = m.ls.map(({ r, p, cantidad }) => {
+  const filas = m.ls.map(({ r, p, cantidad, meses, factor }) => {
     const datos = [p.pideDispositivo && r.dispositivo ? (SX_DISPOSITIVOS.find((x) => x[0] === r.dispositivo) || [])[1] : '', p.modalidad === 'correo' ? r.correo : '', p.modalidad === 'detalle' ? `${p.datoRequerido || 'Detalle'}: ${r.detalle}` : '', r.otroPerfil && r.perfilNombre ? `Perfil: ${sxNombreCompleto({ nombre: r.perfilNombre, apellido: r.perfilApellido })}` : '', r.notas ? `Nota: ${r.notas}` : ''].filter(Boolean).join(' · ');
     const u = sxNumeroUnidad(r);
-    return `<li><div><b>${sxEsc(p.nombre)}${u ? ` · ${sxEtiquetaUnidad(p, u)}` : ''}${cantidad > 1 ? ` × ${cantidad}` : ''}</b><small>${datos ? sxEsc(datos) : 'Sin datos adicionales'}</small></div><span>${p.precio === null ? 'Por confirmar' : money(p.precio * cantidad)}</span></li>`;
+    return `<li><div><b>${sxEsc(p.nombre)}${u ? ` · ${sxEtiquetaUnidad(p, u)}` : ''}${cantidad > 1 ? ` × ${cantidad}` : ''}${meses > 1 ? ` · ${sxTxtMeses(meses)}` : ''}</b><small>${datos ? sxEsc(datos) : 'Sin datos adicionales'}</small></div><span>${p.precio === null ? 'Por confirmar' : money(p.precio * factor)}</span></li>`;
   }).join('');
   return `<section class="sx-card sx-step-card"><h2 id="sxPasoTitulo" tabindex="-1">3. Revise el pedido</h2>
       <p class="sx-help">Cliente del pedido: <b>${sxEsc(sxNombreCompleto(SX.principal))}</b>. Un pago y un comprobante para este cliente. <button type="button" class="sx-link" data-act="paso" data-n="2">Editar datos</button></p>
@@ -579,7 +597,7 @@ function sxAccionPrincipal() {
 }
 function sxResumenHtml() {
   const m = sxTotales();
-  const items = m.ls.map(({ r, p, cantidad }) => { const u = sxNumeroUnidad(r); return `<li><span>${sxEsc(p.base || p.nombre)}${u ? ` · ${sxEtiquetaUnidad(p, u)}` : ''}${cantidad > 1 ? ` × ${cantidad}` : ''}</span><b>${p.precio === null ? '—' : money(p.precio * cantidad)}</b></li>`; }).join('');
+  const items = m.ls.map(({ r, p, cantidad, meses, factor }) => { const u = sxNumeroUnidad(r); return `<li><span>${sxEsc(p.base || p.nombre)}${u ? ` · ${sxEtiquetaUnidad(p, u)}` : ''}${cantidad > 1 ? ` × ${cantidad}` : ''}${meses > 1 ? ` · ${sxTxtMeses(meses)}` : ''}</span><b>${p.precio === null ? '—' : money(p.precio * factor)}</b></li>`; }).join('');
   return `<h2>Su pedido</h2>${sxNombreCompleto(SX.principal) ? `<p class="sx-help">Para <b>${sxEsc(sxNombreCompleto(SX.principal))}</b></p>` : ''}${m.ls.length ? `<ul class="sx-sum-list">${items}</ul>` : '<p class="sx-help">Todavía no ha agregado productos.</p>'}
     <dl class="sx-totals"><div><dt>Subtotal</dt><dd>${money(m.subtotal)}</dd></div><div><dt>Descuento</dt><dd>−${money(m.descuento)}</dd></div><div class="total"><dt>Total</dt><dd>${money(m.total)}${m.hayComision ? ' +' : ''}</dd></div></dl>
     ${sxAccionPrincipal()}`;
@@ -647,7 +665,7 @@ function sxOnInput(ev) {
     const r = SX.renglones.find((x) => x.rid === el.dataset.rid); if (!r) return;
     const campo = el.dataset.campo; r[campo] = campo === 'cantidad' ? Number(el.value) || 1 : el.value;
     sxLimpiarError(`${r.rid}:${campo}`, el); sxPintarRenglonEstado(r.rid);
-    if (campo === 'cantidad') { sxPintarResumen(); const pr = el.closest('.sx-renglon')?.querySelector('.sx-renglon-price'); const p = sxProducto(r.pid); if (pr && p && p.precio !== null) pr.textContent = money(p.precio * r.cantidad); }
+    if (campo === 'cantidad') { sxPintarResumen(); const pr = el.closest('.sx-renglon')?.querySelector('.sx-renglon-price'); const p = sxProducto(r.pid); if (pr && p && p.precio !== null) pr.textContent = money(p.precio * r.cantidad * sxMesesDe(r, p)); const mc = el.closest('.sx-renglon')?.querySelector('.sx-meses'); if (mc && p) { const t = document.createElement('div'); t.innerHTML = sxMesesHtml(r, p); mc.replaceWith(t.firstElementChild); } }
     sxGuardar(); return;
   }
   if (k === 'monto') { SX.monto = el.value; sxLimpiarError('pago:monto', el); sxGuardar(); return; }
@@ -672,6 +690,12 @@ async function sxOnClick(ev) {
   if (act === 'descartar') { if (!confirm('¿Descartar la compra guardada en este dispositivo?')) return; SX = sxNuevo(); sxErr = {}; sxImg = ''; sxImgInfo = null; sxBorrarBorrador(); sxRender({ scroll: true }); return; }
   if (act === 'recargar-catalogo') { await loadPrecios(); sxRender(); return; }
   if (act === 'recargar-bancos') { sxMetodos = null; metodosPagoCache = null; sxPintarBancos(); return; }
+  if (act === 'meses' && r) { // R266
+    r.meses = Math.min(12, Math.max(1, Math.floor(Number(b.dataset.v)) || 1)); sxGuardar();
+    const y = window.scrollY; sxRender(); window.scrollTo(0, y);
+    document.querySelector(`[data-act="meses"][data-rid="${CSS.escape(r.rid)}"][data-v="${r.meses}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   if (act === 'opcion' && r) {
     r[b.dataset.campo] = b.dataset.v;
     if (b.dataset.campo === 'dispositivo' && b.dataset.v !== 'tv') { r.marcaTv = ''; r.marcaOtra = ''; }
@@ -784,7 +808,7 @@ async function sxEnviar() {
 }
 function sxExito(r, duplicado) {
   const m = sxTotales();
-  sxConfirmacion = { id: r.id, ref: r.ref || String(r.id || '').slice(-6).toUpperCase(), duplicado, destinoLabel: r.destinoLabel || '', notificacion: r.notificacion || null, total: Number(r.totalCombo ?? m.total), descuento: Number(r.descuentoCombo ?? m.descuento), estado: r.estado || 'pendiente', pago: r.pago || null, principal: sxNombreCompleto(SX.principal), lineas: m.ls.map(({ r: rr, p, cantidad }) => ({ nombre: p.nombre + (sxNumeroUnidad(rr) ? ` · ${sxEtiquetaUnidad(p, sxNumeroUnidad(rr))}` : ''), cantidad, precio: p.precio })), comprobante: r.comprobante !== false };
+  sxConfirmacion = { id: r.id, ref: r.ref || String(r.id || '').slice(-6).toUpperCase(), duplicado, destinoLabel: r.destinoLabel || '', notificacion: r.notificacion || null, total: Number(r.totalCombo ?? m.total), descuento: Number(r.descuentoCombo ?? m.descuento), estado: r.estado || 'pendiente', pago: r.pago || null, principal: sxNombreCompleto(SX.principal), lineas: m.ls.map(({ r: rr, p, cantidad, meses }) => ({ nombre: p.nombre + (sxNumeroUnidad(rr) ? ` · ${sxEtiquetaUnidad(p, sxNumeroUnidad(rr))}` : ''), cantidad, meses, precio: p.precio })), comprobante: r.comprobante !== false };
   SX = sxNuevo(); sxErr = {}; sxImg = ''; sxImgInfo = null; sxEnviando = false; sxProgreso = 0; sxMsg = { t: '', c: '' }; sxBorrarBorrador();
   sxBil = { firma: '', cot: null, cargando: false, error: '' };
   if (sxConfirmacion.pago && typeof window.blRecargar === 'function') window.blRecargar();
@@ -818,7 +842,7 @@ function sxConfirmacionHtml() {
     <p class="sx-help"><b>Todavía no significa entregado.</b> El pago ya está confirmado; el equipo prepara y entrega el servicio manualmente. Si se cancela, el saldo vuelve a su billetera.</p>`
       : `<p class="sx-help"><b>Todavía no significa entregado.</b> “Recibido” no significa pago verificado: el equipo revisa el comprobante y después entrega. Lo verá cambiar en Pedidos.</p>`}
     <p class="sx-help">Cliente: <b>${sxEsc(c.principal)}</b></p>
-    <ul class="sx-review">${c.lineas.map((l) => `<li><div><b>${sxEsc(l.nombre)}${l.cantidad > 1 ? ` × ${l.cantidad}` : ''}</b></div><span>${l.precio === null ? 'Por confirmar' : money(l.precio * l.cantidad)}</span></li>`).join('')}</ul>
+    <ul class="sx-review">${c.lineas.map((l) => `<li><div><b>${sxEsc(l.nombre)}${l.cantidad > 1 ? ` × ${l.cantidad}` : ''}${(l.meses || 1) > 1 ? ` · ${sxTxtMeses(l.meses)}` : ''}</b></div><span>${l.precio === null ? 'Por confirmar' : money(l.precio * l.cantidad * (l.meses || 1))}</span></li>`).join('')}</ul>
     ${c.pago ? '' : `<dl class="sx-totals"><div><dt>Descuento</dt><dd>−${money(c.descuento)}</dd></div><div class="total"><dt>Total</dt><dd>${money(c.total)}</dd></div></dl>`}
     <div class="sx-confirm-actions"><button type="button" class="sx-btn pri" data-act="ver-pedido">Ver mi pedido</button><button type="button" class="sx-btn sec" data-act="nueva-compra">Nueva compra</button></div>
     <p class="sx-help">¿Otro cliente? Use “Nueva compra”: cada cliente lleva su propio pedido y comprobante.</p>
@@ -892,7 +916,7 @@ function sxPedidoDetalleHtml(o) {
     ${mixto ? '<div class="sx-banner info" role="note"><span><b>Histórico anterior:</b> este pedido es de antes de la regla “un cliente por pedido” y se conserva tal como se registró.</span></div>' : ''}
     <div class="sx-detail-grid">
       <section class="sx-card"><h2>Servicios</h2><p class="sx-help">Cliente: <b>${sxEsc(sxPedidoCliente(o) || '—')}</b></p>
-        <ul class="sx-review">${(o.productos || []).map((p) => { const er = ren[p.renglonId] || { estado: 'pendiente' }; const [ec, el] = cls0 === 'off' ? ['off', 'Cancelado'] : (SX_RENGLON_EST[er.estado] || SX_RENGLON_EST.pendiente); return `<li><div><b>${sxEsc(p.servicio)}${(p.cantidad || 1) > 1 ? ` × ${p.cantidad}` : ''}</b><small>${mixto ? `Para ${sxEsc(p.clienteNombre || p.perfil || '—')}` : ''}${[p.otroPerfil && p.perfil ? `Perfil: ${p.perfil}` : '', p.dispositivo, p.marcaTv, p.correo, p.detalleServicio ? `${p.datoRequerido || 'Detalle'}: ${p.detalleServicio}` : '', p.notas ? `Nota: ${p.notas}` : ''].filter(Boolean).map((x, i) => (i || mixto ? ' · ' : '') + sxEsc(x)).join('')}</small><span class="sx-line-state"><span class="sx-pill ${ec}">${el}</span>${er.entregaId ? `<button type="button" class="sx-link" data-act="ver-entrega" data-id="${sxAttr(er.entregaId)}">Ver entrega</button>` : ''}</span></div><span>${p.precioCatalogo === null ? 'Por confirmar' : money(Number(p.precioCatalogo) * (p.cantidad || 1))}</span></li>`; }).join('') || `<li><div><b>${sxEsc(o.servicio)}</b></div></li>`}</ul>
+        <ul class="sx-review">${(o.productos || []).map((p) => { const er = ren[p.renglonId] || { estado: 'pendiente' }; const [ec, el] = cls0 === 'off' ? ['off', 'Cancelado'] : (SX_RENGLON_EST[er.estado] || SX_RENGLON_EST.pendiente); return `<li><div><b>${sxEsc(p.servicio)}${(p.cantidad || 1) > 1 ? ` × ${p.cantidad}` : ''}${(p.meses || 1) > 1 ? ` · ${sxTxtMeses(p.meses)}` : ''}</b><small>${mixto ? `Para ${sxEsc(p.clienteNombre || p.perfil || '—')}` : ''}${[p.otroPerfil && p.perfil ? `Perfil: ${p.perfil}` : '', p.dispositivo, p.marcaTv, p.correo, p.detalleServicio ? `${p.datoRequerido || 'Detalle'}: ${p.detalleServicio}` : '', p.notas ? `Nota: ${p.notas}` : ''].filter(Boolean).map((x, i) => (i || mixto ? ' · ' : '') + sxEsc(x)).join('')}</small><span class="sx-line-state"><span class="sx-pill ${ec}">${el}</span>${er.entregaId ? `<button type="button" class="sx-link" data-act="ver-entrega" data-id="${sxAttr(er.entregaId)}">Ver entrega</button>` : ''}</span></div><span>${p.precioCatalogo === null ? 'Por confirmar' : money(Number(p.precioCatalogo) * (p.cantidad || 1) * (p.meses || 1))}</span></li>`; }).join('') || `<li><div><b>${sxEsc(o.servicio)}</b></div></li>`}</ul>
         <dl class="sx-totals"><div><dt>Subtotal</dt><dd>${money(o.subtotalCatalogo)}</dd></div><div><dt>Descuento</dt><dd>−${money(o.descuentoCombo)}</dd></div><div class="total"><dt>Total</dt><dd>${money(o.totalCombo || o.monto)}</dd></div></dl>
         <p class="sx-help">Cada servicio muestra su propia entrega. Un servicio pendiente no aparece como entregado porque otro ya se entregó.</p></section>
       <section class="sx-card"><h2>Pago</h2><p>${sxEsc(pago)}</p>${o.notificacion && o.notificacion.estado !== 'sin_registro' ? sxAvisoTelegramHtml(o.notificacion, o.destinoLabel) : ''}${o.comentario ? `<p class="sx-help">Comentario: ${sxEsc(o.comentario)}</p>` : ''}
@@ -956,6 +980,7 @@ async function sxRecomprar(id) {
     if (!prod || !prod.stock.available) { faltan.push(p.servicio); continue; }
     const r = sxRenglonNuevo(prod.pid);
     r.cantidad = prod.modalidad === 'cuenta_completa' ? Number(p.cantidad) || 1 : 1;
+    r.meses = sxMesesDe({ meses: p.meses }, prod); // R266
     if (p.destinatario?.tipo === 'otro') { faltan.push(`${p.servicio} (era para ${sxNombreCompleto(p.destinatario) || 'otro cliente'}: haga otro pedido)`); continue; }
     r.dispositivo = dispKey(p.dispositivo); r.correo = p.correo || ''; r.detalle = p.detalleServicio || ''; r.notas = p.notas || '';
     if (p.otroPerfil && p.perfil) { r.otroPerfil = true; const n = sxSplitNombre(p.perfil); r.perfilNombre = n.nombre; r.perfilApellido = n.apellido; }

@@ -272,3 +272,20 @@ body.sx-con-barra .sx-bottom-bar{display:flex}
 .sx-tg .sx-banner{margin-top:12px;flex-wrap:wrap}
 @media (max-width:599px){.sx-ent{flex-direction:column;align-items:stretch}.sx-ent .sx-row-actions .sx-btn{width:100%}.sx-dl div{grid-template-columns:1fr}.sx-hmsg{max-width:100%}.sx-nov{padding:64px 8px 8px}}
 .sx-card .sx-row-actions+.sx-field,.sx-code+.sx-field{margin-top:14px}
+/* R266 · Meses que paga (compra) */
+.sx-meses .sx-chips{flex-wrap:wrap}
+.sx-meses-calc{margin:8px 0 0;font:600 13px/1.4 Inter,Arial,sans-serif;color:#475569}
+.sx-meses-calc b{color:#0f172a;font-weight:800}
+/* R266 · Renovar: meses que paga + total a pagar */
+.comp-meses{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.comp-fecha-otra{display:block;margin-top:4px}
+.comp-fecha-otra span{display:block;font:700 12px/1.3 Inter,Arial,sans-serif;color:#64748b;margin:0 0 5px}
+.comp-total{background:#fff;border:2px solid #e7edf4;border-radius:18px;padding:12px 14px;margin:0 0 12px}
+.comp-total-linea{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #e7edf4;font:600 13px/1.35 Inter,Arial,sans-serif;color:#475569}
+.comp-total-linea b{color:#0f172a}.comp-total-linea small{display:block;color:#64748b;font-weight:600}
+.comp-total-linea em{font-style:normal;text-align:right;white-space:nowrap}
+.comp-total-fila{display:flex;justify-content:space-between;align-items:baseline;padding-top:9px}
+.comp-total-fila span{font:800 14px Inter,Arial,sans-serif;color:#0f172a}
+.comp-total-fila b{font:800 22px Inter,Arial,sans-serif;color:#0f172a}
+.comp-total small{display:block;font:600 11.5px Inter,Arial,sans-serif;color:#94a3b8;margin-top:2px}
+@media(max-width:380px){.comp-total-linea{flex-direction:column}.comp-total-linea em{text-align:left}}
