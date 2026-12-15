@@ -567,7 +567,7 @@ await caso('Orden visual (R185): cinco accesos, "Más" con todos los destinos, m
   await page.evaluate(() => go('renovar')); await page.waitForSelector('.sx-renews');
   await shot(page, '62-escritorio-renovaciones.png');
   await page.click('[data-ren="renovar"]'); await page.waitForSelector('#compOverlay.show');
-  await page.click('#compOverlay .mini-seg button:first-child');
+  await page.click('#compOverlay #compMesesSeg button:first-child'); // R266 · chips «1 mes · 2 meses…»
   assert.notEqual(await page.inputValue('#compNuevaFecha'), '', 'muestra la nueva fecha antes de confirmar');
   assert.deepEqual(errores, []);
   await ctx.close();

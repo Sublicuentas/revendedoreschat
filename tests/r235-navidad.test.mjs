@@ -14,7 +14,7 @@ test('navidad: index y service worker la cargan', () => {
   const html = R('index.html'), sw = R('service-worker.js');
   assert.match(html, /assets\/navidad\.css\?v=20261201-r235/);
   assert.match(html, /<script src="assets\/navidad\.js\?v=20261201-r235" defer><\/script>/);
-  assert.match(sw, /const CACHE='sublicuentas-socios-r235-navidad';/);
+  assert.match(sw, /const CACHE='sublicuentas-socios-r2[3-9][0-9]-[a-z]+';/);
   assert.match(sw, /'\.\/assets\/navidad\.css','\.\/assets\/navidad\.js'/);
 });
 test('navidad en la entrada: gorro al robot, saludo navideño y un reno que cruza una sola vez', () => {

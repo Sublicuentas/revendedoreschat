@@ -315,7 +315,7 @@ await caso('R185-05 · Ficha: todos los servicios, "Renovar este servicio" dentr
   const antes = E.calls.length;
   await page.click('.sxg-svc:nth-child(3) [data-cli="renovar"]'); await page.waitForSelector('#compOverlay.show');
   assert.match(await page.textContent('#compOverlay'), /Max/, 'la renovación abre solo ese servicio');
-  await page.click('#compOverlay .mini-seg button:first-child');
+  await page.click('#compOverlay #compMesesSeg button:first-child'); // R266 · chips «1 mes · 2 meses…»
   assert.notEqual(await page.inputValue('#compNuevaFecha'), '', 'muestra la nueva fecha antes de confirmar');
   await shot(page, 'm-05-renovar-vista-previa.png');
   assert.ok(!E.calls.slice(antes).some((c) => /POST/.test(c)), 'abrir la renovación no registra nada');
