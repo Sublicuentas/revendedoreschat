@@ -389,7 +389,7 @@ async function enviarComprobante(){
   const el=document.getElementById('loginBubble'); if(el) el.textContent=S[i];
 })();
 document.getElementById('brandLogo').src=LOGO;
-document.getElementById('introRobot').src=ROBOT_IMG;
+{const ir=document.getElementById('introRobot'); if(ir) ir.src=ROBOT_IMG;} // R291c · la intro de cine ya no usa el robot
 
 
 /* ===== PWA + ESTADO DE CONEXIÓN ===== */
@@ -477,7 +477,7 @@ function startIntro(){
   const vid=document.getElementById('introVid');
   const brand=document.getElementById('introBrand');
   // La marca acompaña el arranque, pero nunca bloquea el panel más de 1.4 s.
-  const ms=Math.min(CONFIG.introDuracion||900,1400);
+  const ms=ov.classList.contains('e3i')?2900:Math.min(CONFIG.introDuracion||900,1400); // R291c · la cuenta regresiva dura 2,9 s (un toque la salta)
   if(CONFIG.introVideo){
     brand.classList.add('hide');
     vid.classList.remove('hide');
