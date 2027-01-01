@@ -380,7 +380,7 @@ async function enviarComprobante(){
 }
 
 /* logos + auto-login */
-document.getElementById('loginLogo').src=ROBOT_IMG;
+{const ll=document.getElementById('loginLogo'); if(ll&&!ll.classList.contains('e3-logo')) ll.src=ROBOT_IMG;} // R291 · la taquilla usa el logo de Sublicuentas
 (function(){
   const S=['¡Hola! 👋','¡Qué onda! 🤙','¡Buenas! 😎','¡Hey! 🙌','¡Bienvenido! ✨','¡Saludos! 🫡',
     '¡Qué tal! 😃','¡Arriba! 🚀','¡Hola hola! 👋','¡Listos! 💪','¡A darle! 🔥','¡Buen día! ☀️',

@@ -397,7 +397,7 @@ setInterval(actualizarFechaHora,60000);
 
 /* login */
 /* Texto del botón de login (cambiá acá las 2 palabras si querés otra) */
-const LOGIN_CTA={go:'Acceder', load:'Accediendo…'};
+const LOGIN_CTA={go:'Entrar al Panel', load:'Entrando…'}; // R291 · Entrada 2027
 let pinModo=false;
 function mostrarCampoPin(mostrar){
   pinModo=mostrar;

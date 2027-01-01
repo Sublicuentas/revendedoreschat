@@ -1,11 +1,11 @@
-/* R235 · Detalles navideños del Panel de Socios (del 1 de diciembre al 6 de enero).
+/* R235 · Detalles navideños del Panel de Socios (R291: solo en diciembre; en enero ya no sale).
    Luces bajo la barra de arriba, gorro al robot del Mensaje del día, saludo de temporada,
    nieve sobre los bloques y una nevada suave. Fuera de temporada no hace nada. */
 (function () {
   'use strict';
   var hoy = new Date(), m = hoy.getMonth() + 1, d = hoy.getDate();
   var forzar = /[?&]navidad=1\b/.test(location.search);
-  if (!forzar && !(m === 12 || (m === 1 && d <= 6))) return;
+  if (!forzar && !(m === 12)) return; // R291: solo diciembre
   var D = document;
   D.documentElement.classList.add('navidad');
   var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
