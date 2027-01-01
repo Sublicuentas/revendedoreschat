@@ -50,8 +50,8 @@ const ROBOT_IMG = "assets/robot-socios.webp";
 <link rel="stylesheet" href="assets/bloques-ficha-compras.css?v=20261130-r234">
 <link rel="stylesheet" href="assets/navidad.css?v=20270101-r291"><!-- R235 · detalles navideños (R291: solo diciembre) -->
 <link rel="stylesheet" href="assets/bloques-catalogo.css?v=20261124-r210">
-<link rel="stylesheet" href="assets/entrada-3d.css?v=20270101-r291b"><!-- R291 · Entrada 3D 2027 (taquilla); va después de los temas -->
-<link rel="stylesheet" href="assets/socios-2027.css?v=20270101-r291b"><!-- R291 · tarjetas internas más compactas -->
+<link rel="stylesheet" href="assets/entrada-3d.css?v=20270101-r291c"><!-- R291 · Entrada 3D 2027 (taquilla); va después de los temas -->
+<link rel="stylesheet" href="assets/socios-2027.css?v=20270101-r291c"><!-- R291 · tarjetas internas más compactas -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,21 +62,15 @@ const ROBOT_IMG = "assets/robot-socios.webp";
 <body>
 <div id="netStatus" class="net-status" role="status" aria-live="polite"></div>
 
-<!-- INTRO -->
-<div id="intro" class="intro" onclick="closeIntro()">
-  <div class="intro-bg"></div>
-  <div class="intro-lasers"><i></i><i></i><i></i></div>
-  <video id="introVid" class="intro-vid hide" muted autoplay playsinline preload="auto"></video>
-  <div id="introBrand" class="intro-brand">
-    <div class="intro-robot"><img src="" id="introRobot" alt="Subli"></div>
-    <div class="intro-word"><img src="" id="introWord" alt="Sublicuentas"></div>
-    <div class="intro-new-title"><b>Sublicuentas</b><span>Panel de socios</span></div>
-    <div class="intro-tag">
-      <span class="intro-tag-line"></span>
-      <p>CONECTAMOS TU <b>ENTRETENIMIENTO</b></p>
-    </div>
-  </div>
-  
+<!-- INTRO · R291c · cuenta regresiva de cine (3 · 2 · 1) que abre la taquilla. Se salta con un toque. -->
+<div id="intro" class="intro e3i" onclick="closeIntro()" aria-label="Panel de Socios · Taquilla 2027">
+  <div class="e3i-banda arriba"></div><div class="e3i-banda abajo"></div>
+  <div class="e3i-luz"></div>
+  <div class="e3i-marco" aria-hidden="true"><div class="e3i-aro"></div><div class="e3i-aro dos"></div><div class="e3i-mano"></div><b class="e3i-num n3">3</b><b class="e3i-num n2">2</b><b class="e3i-num n1">1</b></div>
+  <div class="e3i-destello"></div>
+  <div class="e3i-marca"><img src="assets/entrada-2027/sublicuentas-logo-oscuro.webp" alt="Sublicuentas" decoding="async" fetchpriority="high"><p>Panel de Socios · <b>Taquilla 2027</b></p></div>
+  <button type="button" class="e3i-saltar">Saltar</button>
+  <video id="introVid" class="intro-vid hide" muted playsinline preload="none"></video><div id="introBrand" class="hide"></div>
 </div>
 
 <!-- LOGIN · R291 · Entrada 2027: taquilla de cine 3D (PC y celular). Los ids no cambian. -->
@@ -235,6 +229,6 @@ const ROBOT_IMG = "assets/robot-socios.webp";
 <script src="assets/admin-inicio.js?v=20261124-r210" defer></script>
 <script src="assets/campana-avisos.js?v=20261124-r220" defer></script>
 <script src="assets/navidad.js?v=20270101-r291" defer></script>
-<script src="assets/entrada-3d.js?v=20270101-r291b" defer></script>
+<script src="assets/entrada-3d.js?v=20270101-r291c" defer></script>
 </body>
 </html>
