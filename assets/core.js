@@ -416,7 +416,7 @@ function tsCargar(){
     if(!TS.activo)return;
     await new Promise((ok,mal)=>{if(window.turnstile)return ok();const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=ok;sc.onerror=()=>mal(new Error('turnstile'));document.head.appendChild(sc);});
     const box=document.getElementById('tsBox'); if(!box)return; box.classList.remove('hide');
-    TS.widget=window.turnstile.render(box,{sitekey:TS.siteKey,action:'login',theme:'light',language:'es',callback:t=>{TS.token=t},'expired-callback':()=>{TS.token=''},'error-callback':()=>{TS.token=''}});
+    TS.widget=window.turnstile.render(box,{sitekey:TS.siteKey,action:'login',theme:'light',appearance:'interaction-only',/* R291b · solo aparece si Cloudflare pide tocar algo */language:'es',callback:t=>{TS.token=t},'expired-callback':()=>{TS.token=''},'error-callback':()=>{TS.token=''}});
   })().catch(()=>{TS.listo=null;});
   return TS.listo;
 }

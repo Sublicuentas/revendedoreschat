@@ -16,6 +16,13 @@
 .e3[data-e3-modo="pc"]:has(#fieldPin:not(.hide)) .e3-input input{height:36px!important}
 .e3 .e3-marquesina{text-transform:uppercase}
 
+/* R291b · La intro y la entrada no se mezclan: mientras sale la intro, la taquilla espera oculta (y sin animar);
+   al cerrarse la intro desaparece de una vez y la taquilla se enciende limpia. */
+body:has(#intro:not(.out)) #login.e3{visibility:hidden}
+body:has(#intro:not(.out)) #login.e3 *{animation-play-state:paused!important}
+#intro.out{display:none!important}
+.e3 #tsBox:empty{display:none!important}
+
 /* ---------- 2 · Tarjetas internas más pequeñas ---------- */
 #content > .sx-page{zoom:.86}
 @media (min-width:768px){#content > .sx-page{zoom:.9}}
